@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Judgment Scorekeeper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly card table, quick to tap, nothing to read twice
+   IDEA: a felt card table with the scorepad lying on it
+   PICTURE: the round card itself: big trump suit, cards dealt, dealer, tap pads
+   COLOUR and TYPE: felt green field, card white panels, suit red accent; DM Serif Display + Manrope
+   LAYOUT: one column, max 560px, sticky scoreboard strip, big 48px tap targets */
+:root{color-scheme:light dark;--felt:light-dark(#11603d,#0b3d27);--felt2:light-dark(#0d4f32,#082e1d);--card:light-dark(#fffdf8,#1b231f);--ink:light-dark(#18201c,#eef2ef);--mute:light-dark(#5d6b63,#9fb0a6);--line:light-dark(#e3e6e1,#2c3631);--red:#d62839;--gold:#f2c14e;--chip:light-dark(#eef3ef,#26302b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,var(--felt),var(--felt2));background-attachment:fixed;color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+.wrap{max-width:560px;margin:0 auto;padding:16px 14px 90px}
+h1{font:400 34px/1.05 "DM Serif Display",Georgia,serif;color:#fff;margin:8px 0 4px;text-wrap:balance}
+.sub{color:#cfe3d7;margin:0 0 16px;font-size:15px}
+.card{background:var(--card);border-radius:16px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.28),0 1px 0 rgba(255,255,255,.4) inset;margin-bottom:14px}
+.card h2{font:400 24px/1.1 "DM Serif Display",Georgia,serif;margin:0 0 12px}
+label.l{display:block;font-weight:600;font-size:14px;color:var(--mute);margin:14px 0 6px}
+input[type=text]{font:inherit;font-size:16px;width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:transparent;color:var(--ink)}
+input:focus,button:focus-visible,select:focus{outline:3px solid var(--gold);outline-offset:1px}
+.prow{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.prow .n{width:22px;color:var(--mute);font-weight:800;text-align:right;flex:none}
+.ib{flex:none;width:40px;height:44px;border:0;border-radius:10px;background:var(--chip);color:var(--ink);font-size:18px;cursor:pointer}
+.ib:disabled{opacity:.3}
+button{font:inherit;cursor:pointer}
+.btn{display:block;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--felt);color:#fff;font-weight:800;font-size:17px;margin-top:14px}
+:root[data-theme=dark] .btn{background:#1c7a50}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{background:#1c7a50}}
+.btn.ghost{background:var(--chip);color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.step{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.step button{width:48px;height:48px;border:0;background:var(--chip);color:var(--ink);font-size:22px}
+.step b{flex:1;text-align:center;font-size:22px}
+.seq{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.seq span{background:var(--chip);border-radius:8px;padding:3px 9px;font-weight:800;font-variant-numeric:tabular-nums}
+.warn{color:var(--red);font-weight:600;font-size:14px;margin-top:8px}
+.strip{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:10px 14px;background:rgba(6,40,25,.92);backdrop-filter:blur(6px)}
+.strip button{flex:none;border:0;border-radius:10px;background:rgba(255,255,255,.1);color:#fff;padding:6px 12px;text-align:left;min-height:44px}
+.strip button small{display:block;font-size:13px;opacity:.75;white-space:nowrap}
+.strip button b{font-size:17px;font-variant-numeric:tabular-nums}
+.strip .lead{background:var(--gold);color:#2a1d00}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.suit{width:96px;height:128px;border-radius:12px;background:var(--card);border:1.5px solid var(--line);display:grid;place-items:center;font-size:64px;line-height:1;box-shadow:0 6px 14px rgba(0,0,0,.15)}
+.suit.r{color:var(--red)}
+.meta{font-size:15px;color:var(--mute)}
+.meta b{color:var(--ink)}
+.big{font:400 40px/1 "DM Serif Display",Georgia,serif}
+.pl{border-top:1px solid var(--line);padding:12px 0}
+.pl:first-of-type{border-top:0}
+.ph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.ph b{font-size:17px}
+.tag{font-size:13px;color:var(--mute);white-space:nowrap}
+.tag.d{color:var(--red);font-weight:700}
+.pad{display:flex;flex-wrap:wrap;gap:6px}
+.pad button{width:48px;height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;font-weight:800}
+.pad button.on{background:var(--felt);border-color:var(--felt);color:#fff}
+.pad button.no{background:repeating-linear-gradient(45deg,var(--chip) 0 6px,transparent 6px 12px);color:var(--mute);text-decoration:line-through;cursor:not-allowed}
+.mm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.mm button{min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:16px}
+.mm .ok.on{background:#1c7a50;border-color:#1c7a50;color:#fff}
+.mm .bad.on{background:var(--red);border-color:var(--red);color:#fff}
+.pts{font-variant-numeric:tabular-nums;font-weight:800}
+.pts.neg{color:var(--red)}
+.tools{display:flex;gap:8px;margin-top:4px}
+.tools button{flex:1;min-height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+tfoot td{font-weight:800;border-bottom:0}
+.rank{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:18px}
+.rank:first-child{font-size:22px;font-weight:800}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px;z-index:20}
+.modal .card{max-width:420px;width:100%}
+.hide{display:none}
+@media(prefers-reduced-motion:no-preference){.card{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<div id="strip" class="strip hide"></div>
+<div class="wrap" id="app"></div>
+<div id="modal"></div>
+<script>
+{
+const SUITS=[["♠","Spades",0],["♦","Diamonds",1],["♣","Clubs",0],["♥","Hearts",1]];
+const KEY="judgment-score-v1";
+const app=document.getElementById("app"),strip=document.getElementById("strip"),modal=document.getElementById("modal");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let S=load()||fresh([]);
+let undo=[];
+function fresh(names){return{screen:"setup",names:names.length?names:["","","",""],start:7,low:3,rounds:[],cur:0,showHist:false}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function snap(){undo.push(JSON.stringify(S));if(undo.length>60)undo.shift()}
+function doUndo(){if(!undo.length)return;S=JSON.parse(undo.pop());save();render()}
+const players=()=>S.players||[];
+function seq(start,low){const a=[];for(let c=start;c>=low;c--)a.push(c);for(let c=low+1;c<=start;c++)a.push(c);return a}
+function pts(bid,won){if(bid==null||won==null)return null;if(bid===won)return bid===0?10:bid*10+1;return bid===0?-10:-bid*10}
+function totals(){const t=players().map(()=>0);S.rounds.forEach(r=>{if(!r.done)return;r.won.forEach((w,i)=>{t[i]+=pts(r.bids[i],w)})});return t}
+function order(r){const n=players().length;const o=[];for(let k=1;k<=n;k++)o.push((r.dealer+k)%n);return o}
+function forbidden(r){const n=players().length;let s=0;for(let i=0;i<n;i++)if(i!==r.dealer){if(r.bids[i]==null)return null;s+=r.bids[i]}const f=r.cards-s;return f>=0&&f<=r.cards?f:null}
+
+function render(){
+  save();
+  modal.innerHTML="";
+  if(S.screen==="setup"){strip.classList.add("hide");return renderSetup()}
+  renderStrip();
+  if(S.screen==="end")return renderEnd();
+  renderRound();
+}
+
+function renderSetup(){
+  const names=S.names;const n=names.filter(x=>x.trim()).length;
+  const max=n?Math.floor(52/n):13;
+  if(S.start>max)S.start=max;if(S.low>S.start)S.low=S.start;if(S.low<1)S.low=1;
+  const sq=seq(S.start,S.low);
+  app.innerHTML=`<h1>Judgment scorekeeper</h1><p class="sub">Enter names once, in seating order. The first name deals first.</p>
+  <div class="card"><h2>Players</h2>
+  ${names.map((v,i)=>`<div class="prow"><span class="n">${i+1}</span><input type="text" id="nm${i}" data-i="${i}" value="${esc(v)}" placeholder="Player ${i+1}" autocomplete="off">
+   <button class="ib" data-up="${i}" ${i===0?"disabled":""} aria-label="Move up">↑</button>
+   <button class="ib" data-rm="${i}" ${names.length<=3?"disabled":""} aria-label="Remove">×</button></div>`).join("")}
+  <button class="btn ghost" id="add" ${names.length>=8?"disabled":""}>Add player</button></div>
+  <div class="card"><h2>Rounds</h2>
+  <div class="row2"><div><label class="l">Start with</label><div class="step"><button data-st="-1">−</button><b>${S.start}</b><button data-st="1">+</button></div></div>
+  <div><label class="l">Go down to</label><div class="step"><button data-lo="-1">−</button><b>${S.low}</b><button data-lo="1">+</button></div></div></div>
+  <label class="l">${sq.length} rounds, down and back up</label><div class="seq">${sq.map(c=>`<span>${c}</span>`).join("")}</div>
+  <div id="info">${info(n,max)}</div>
+  <button class="btn" id="go" ${n<3?"disabled":""}>Start game</button></div>`;
+  app.querySelectorAll("input[data-i]").forEach(el=>el.addEventListener("input",e=>{S.names[+e.target.dataset.i]=e.target.value;save();const m=S.names.filter(x=>x.trim()).length;document.getElementById("info").innerHTML=info(m,m?Math.floor(52/m):13);document.getElementById("go").disabled=m<3}));
+  app.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>{const i=+b.dataset.up;[S.names[i-1],S.names[i]]=[S.names[i],S.names[i-1]];render()});
+  app.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{S.names.splice(+b.dataset.rm,1);render()});
+  document.getElementById("add").onclick=()=>{S.names.push("");render();document.getElementById("nm"+(S.names.length-1)).focus()};
+  app.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{S.start=Math.max(1,Math.min(max,S.start+ +b.dataset.st));render()});
+  app.querySelectorAll("[data-lo]").forEach(b=>b.onclick=()=>{S.low=Math.max(1,Math.min(S.start,S.low+ +b.dataset.lo));render()});
+  document.getElementById("go").onclick=startGame;
+}
+
+function info(n,max){return(n?`<div class="tag" style="margin-top:8px">Most cards for ${n} players: ${max}${S.start>max?`. Start lowered to ${max} when the game begins.`:""}</div>`:"")+(n<3?`<div class="warn">Add at least 3 players.</div>`:"")}
+function startGame(){
+  S.players=S.names.map(x=>x.trim()).filter(Boolean);
+  const n=S.players.length;if(n<3)return;
+  S.start=Math.min(S.start,Math.floor(52/n));S.low=Math.min(S.low,S.start);
+  S.rounds=seq(S.start,S.low).map((c,i)=>({cards:c,trump:i%4,dealer:i%n,bids:Array(n).fill(null),won:Array(n).fill(null),miss:Array(n).fill(null),phase:"bid",done:false}));
+  S.cur=0;S.screen="round";undo=[];render();
+}
+
+function renderStrip(){
+  strip.classList.remove("hide");
+  const t=totals(),best=Math.max(...t),any=S.rounds.some(r=>r.done);
+  strip.innerHTML=players().map((p,i)=>`<button data-h class="${any&&t[i]===best?"lead":""}"><small>${esc(p)}</small><b>${t[i]}</b></button>`).join("");
+  strip.querySelectorAll("[data-h]").forEach(b=>b.onclick=showHistory);
+}
+
+function renderRound(){
+  const r=S.rounds[S.cur],P=players(),su=SUITS[r.trump];
+  const f=forbidden(r);
+  const head=`<div class="card"><div class="hero"><div class="suit ${su[2]?"r":""}" aria-label="Trump ${su[1]}">${su[0]}</div>
+   <div><div class="meta">Round <b>${S.cur+1}</b> of ${S.rounds.length}</div><div class="big">${r.cards} card${r.cards>1?"s":""}</div>
+   <div class="meta">Trump <b>${su[1]}</b></div><div class="meta">Dealer <b>${esc(P[r.dealer])}</b></div></div></div></div>`;
+  let body="";
+  if(r.phase==="bid"){
+    const sum=r.bids.reduce((a,b)=>a+(b??0),0),all=r.bids.every(b=>b!=null);
+    body=`<div class="card"><h2>Bids</h2><div class="tag">Total bid ${sum} of ${r.cards}</div>
+    ${order(r).map(i=>{const isD=i===r.dealer;return`<div class="pl"><div class="ph"><b>${esc(P[i])}</b>${isD?`<span class="tag d">Dealer, bids last${f!=null?`, can't say ${f}`:""}</span>`:""}</div>
+     <div class="pad">${Array.from({length:r.cards+1},(_,k)=>{const no=isD&&f===k;return`<button data-bid="${i}" data-k="${k}" class="${r.bids[i]===k?"on":""} ${no?"no":""}" ${no?"disabled":""}>${k}</button>`}).join("")}</div></div>`}).join("")}
+    <button class="btn" id="lock" ${all?"":"disabled"}>Bids done, play the hand</button></div>`;
+  }else{
+    const tricks=r.won.reduce((a,b)=>a+(b??0),0),all=r.won.every(w=>w!=null);
+    body=`<div class="card"><h2>Who made it?</h2><div class="tag">Tricks counted ${tricks} of ${r.cards}</div>
+    ${order(r).map(i=>{const b=r.bids[i],m=r.miss[i],p=pts(b,r.won[i]);
+     return`<div class="pl"><div class="ph"><b>${esc(P[i])} <span class="tag">bid ${b}</span></b>${p!=null?`<span class="pts ${p<0?"neg":""}">${p>0?"+":""}${p}</span>`:""}</div>
+     <div class="mm"><button class="ok ${m===false?"on":""}" data-ok="${i}">Made ${b}</button><button class="bad ${m===true?"on":""}" data-bad="${i}">Missed</button></div>
+     ${m===true?`<div class="tag" style="margin:8px 0 6px">Tricks actually taken</div><div class="pad">${Array.from({length:r.cards+1},(_,k)=>k===b?"":`<button data-won="${i}" data-k="${k}" class="${r.won[i]===k?"on":""}">${k}</button>`).join("")}</div>`:""}</div>`}).join("")}
+    ${all&&tricks!==r.cards?`<div class="warn">Tricks add up to ${tricks}, but ${r.cards} were played. Check before saving.</div>`:""}
+    <button class="btn" id="fin" ${all?"":"disabled"}>${S.cur===S.rounds.length-1?"Finish game":"Save and next round"}</button>
+    <button class="btn ghost" id="back">Back to bids</button></div>`;
+  }
+  app.innerHTML=head+body+`<div class="tools"><button id="undo" ${undo.length?"":"disabled"}>Undo</button><button id="hist">Scores</button><button id="menu">Game menu</button></div>`;
+  app.querySelectorAll("[data-bid]").forEach(b=>b.onclick=()=>{snap();const i=+b.dataset.bid,k=+b.dataset.k;r.bids[i]=r.bids[i]===k?null:k;render()});
+  app.querySelectorAll("[data-ok]").forEach(b=>b.onclick=()=>{snap();const i=+b.dataset.ok;r.miss[i]=false;r.won[i]=r.bids[i];render()});
+  app.querySelectorAll("[data-bad]").forEach(b=>b.onclick=()=>{snap();const i=+b.dataset.bad;r.miss[i]=true;r.won[i]=null;render()});
+  app.querySelectorAll("[data-won]").forEach(b=>b.onclick=()=>{snap();r.won[+b.dataset.won]=+b.dataset.k;render()});
+  const lk=document.getElementById("lock");if(lk)lk.onclick=()=>{snap();r.phase="play";render();scrollTo(0,0)};
+  const bk=document.getElementById("back");if(bk)bk.onclick=()=>{snap();r.phase="bid";render()};
+  const fn=document.getElementById("fin");if(fn)fn.onclick=()=>{snap();r.done=true;if(S.cur<S.rounds.length-1){S.cur++}else S.screen="end";render();scrollTo(0,0)};
+  document.getElementById("undo").onclick=doUndo;
+  document.getElementById("hist").onclick=showHistory;
+  document.getElementById("menu").onclick=showMenu;
+}
+
+function histTable(){
+  const P=players(),t=totals();
+  return`<div class="scroll"><table><thead><tr><th>Rd</th>${P.map(p=>`<th>${esc(p)}</th>`).join("")}</tr></thead><tbody>
+  ${S.rounds.map((r,ri)=>`<tr><td>${ri+1} <small>${r.cards} ${SUITS[r.trump][0]}</small></td>${P.map((_,i)=>{if(!r.done)return"<td></td>";const p=pts(r.bids[i],r.won[i]);return`<td><span class="pts ${p<0?"neg":""}">${p}</span><small>${r.won[i]}/${r.bids[i]}</small></td>`}).join("")}</tr>`).join("")}
+  </tbody><tfoot><tr><td>Total</td>${t.map(x=>`<td>${x}</td>`).join("")}</tr></tfoot></table></div><div class="tag" style="margin-top:6px">Small numbers: tricks won / bid</div>`;
+}
+function showHistory(){
+  modal.innerHTML=`<div class="modal" id="mb"><div class="card"><h2>Scores by round</h2>${histTable()}<button class="btn" id="cl">Close</button></div></div>`;
+  document.getElementById("cl").onclick=()=>modal.innerHTML="";
+  document.getElementById("mb").onclick=e=>{if(e.target.id==="mb")modal.innerHTML=""};
+}
+function showMenu(){
+  modal.innerHTML=`<div class="modal" id="mb"><div class="card"><h2>Game menu</h2>
+  <button class="btn" id="same">New game, same players</button><button class="btn ghost" id="newp">New game, change players</button>
+  <div id="cf" class="hide"><div class="warn">This ends the current game. Tap again to confirm.</div></div>
+  <button class="btn ghost" id="cl">Keep playing</button></div></div>`;
+  let armed=null;
+  const go=(id,fn)=>document.getElementById(id).onclick=()=>{if(armed!==id&&S.screen!=="end"){armed=id;document.getElementById("cf").classList.remove("hide");return}fn()};
+  go("same",()=>{S.names=players().slice();startGame()});
+  go("newp",()=>{const nm=players().slice(),st=S.start,lo=S.low;S=fresh(nm);S.start=st;S.low=lo;render()});
+  document.getElementById("cl").onclick=()=>modal.innerHTML="";
+}
+function renderEnd(){
+  const P=players(),t=totals(),ord=P.map((p,i)=>[p,t[i]]).sort((a,b)=>b[1]-a[1]);
+  app.innerHTML=`<h1>${esc(ord[0][0])} wins</h1><p class="sub">Final scores after ${S.rounds.length} rounds</p>
+  <div class="card">${ord.map(([p,s],i)=>`<div class="rank"><span>${i+1}. ${esc(p)}</span><span class="pts ${s<0?"neg":""}">${s}</span></div>`).join("")}</div>
+  <div class="card"><h2>Round by round</h2>${histTable()}</div>
+  <div class="tools"><button id="undo" ${undo.length?"":"disabled"}>Undo</button><button id="menu">New game</button></div>`;
+  document.getElementById("undo").onclick=doUndo;
+  document.getElementById("menu").onclick=showMenu;
+}
+render();
+}
+</script>
+</body>
+</html>
