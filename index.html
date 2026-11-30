@@ -79,8 +79,13 @@ tfoot td{font-weight:800;border-bottom:0}
 .rank{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:18px}
 .rank:first-child{font-size:22px;font-weight:800}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px;z-index:20}
-.modal .card{max-width:420px;width:100%}
+.modal .card{max-width:480px;width:100%;max-height:calc(100dvh - 32px);overflow-y:auto;padding-top:0}
+.mtop{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;background:var(--card);padding:14px 0 10px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.mtop h2{margin:0}
+.backb{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:var(--chip);color:var(--ink);font-weight:800;font-size:16px}
 .hide{display:none}
+.bidbar{position:sticky;top:64px;z-index:4;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--chip);border-radius:12px;padding:10px 14px;margin-bottom:6px;font-weight:600;font-size:16px;box-shadow:0 4px 10px rgba(0,0,0,.12)}
+.bidbar b{font-size:20px}.bidbar.over{outline:2px solid var(--red)}.neg{color:var(--red)}
 @media(prefers-reduced-motion:no-preference){.card{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style>
 </head>
@@ -168,8 +173,10 @@ function renderRound(){
   let body="";
   if(r.phase==="bid"){
     const sum=r.bids.reduce((a,b)=>a+(b??0),0),all=r.bids.every(b=>b!=null);
-    body=`<div class="card"><h2>Bids</h2><div class="tag">Total bid ${sum} of ${r.cards}</div>
-    ${order(r).map(i=>{const isD=i===r.dealer;return`<div class="pl"><div class="ph"><b>${esc(P[i])}</b>${isD?`<span class="tag d">Dealer, bids last${f!=null?`, can't say ${f}`:""}</span>`:""}</div>
+    const diff=sum-r.cards;let run=0;
+    const bar=diff>0?`<span class="neg">Overbid by ${diff}</span>`:`${r.cards-sum} trick${r.cards-sum===1?"":"s"} left`;
+    body=`<div class="card"><h2>Bids</h2><div class="bidbar ${diff>0?"over":""}"><span>Bids so far <b>${sum}</b> of ${r.cards}</span><span>${bar}</span></div>
+    ${order(r).map(i=>{const isD=i===r.dealer;if(r.bids[i]!=null)run+=r.bids[i];const rt=r.bids[i]!=null?`<span class="tag">total ${run}</span>`:"";return`<div class="pl"><div class="ph"><b>${esc(P[i])}</b><span>${isD?`<span class="tag d">Dealer, bids last${f!=null?`, can't say ${f}`:""}</span> `:""}${rt}</span></div>
      <div class="pad">${Array.from({length:r.cards+1},(_,k)=>{const no=isD&&f===k;return`<button data-bid="${i}" data-k="${k}" class="${r.bids[i]===k?"on":""} ${no?"no":""}" ${no?"disabled":""}>${k}</button>`}).join("")}</div></div>`}).join("")}
     <button class="btn" id="lock" ${all?"":"disabled"}>Bids done, play the hand</button></div>`;
   }else{
@@ -203,12 +210,13 @@ function histTable(){
   </tbody><tfoot><tr><td>Total</td>${t.map(x=>`<td>${x}</td>`).join("")}</tr></tfoot></table></div><div class="tag" style="margin-top:6px">Small numbers: tricks won / bid</div>`;
 }
 function showHistory(){
-  modal.innerHTML=`<div class="modal" id="mb"><div class="card"><h2>Scores by round</h2>${histTable()}<button class="btn" id="cl">Close</button></div></div>`;
+  modal.innerHTML=`<div class="modal" id="mb"><div class="card"><div class="mtop"><button class="backb" id="bk">← Back</button><h2>Scores by round</h2></div>${histTable()}<button class="btn" id="cl">Back to game</button></div></div>`;
   document.getElementById("cl").onclick=()=>modal.innerHTML="";
+  document.getElementById("bk").onclick=()=>modal.innerHTML="";
   document.getElementById("mb").onclick=e=>{if(e.target.id==="mb")modal.innerHTML=""};
 }
 function showMenu(){
-  modal.innerHTML=`<div class="modal" id="mb"><div class="card"><h2>Game menu</h2>
+  modal.innerHTML=`<div class="modal" id="mb"><div class="card"><div class="mtop"><h2>Game menu</h2></div>
   <button class="btn" id="same">New game, same players</button><button class="btn ghost" id="newp">New game, change players</button>
   <div id="cf" class="hide"><div class="warn">This ends the current game. Tap again to confirm.</div></div>
   <button class="btn ghost" id="cl">Keep playing</button></div></div>`;
